@@ -1,0 +1,49 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "qt6.5.3-mingw",
+      "displayName": "Qt 6.5.3 · MinGW 64-bit · Debug",
+      "description": "本机唯一完整的 Qt 套件：D:/Qt/6.5.3/mingw_64 + MinGW 11.2 + Ninja",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_PREFIX_PATH": "D:/Qt/6.5.3/mingw_64",
+        "CMAKE_C_COMPILER": "D:/Qt/Tools/mingw1120_64/bin/gcc.exe",
+        "CMAKE_CXX_COMPILER": "D:/Qt/Tools/mingw1120_64/bin/g++.exe",
+        "CMAKE_MAKE_PROGRAM": "D:/Qt/Tools/Ninja/ninja.exe",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      },
+      "environment": {
+        "PATH": "D:/Qt/6.5.3/mingw_64/bin;D:/Qt/Tools/mingw1120_64/bin;D:/Qt/Tools/Ninja;$penv{PATH}"
+      }
+    },
+    {
+      "name": "qt6.5.3-mingw-release",
+      "displayName": "Qt 6.5.3 · MinGW 64-bit · Release",
+      "inherits": "qt6.5.3-mingw",
+      "binaryDir": "${sourceDir}/build-cmake-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "qt6.5.3-mingw",
+      "displayName": "构建 (Debug)",
+      "configurePreset": "qt6.5.3-mingw"
+    },
+    {
+      "name": "qt6.5.3-mingw-release",
+      "displayName": "构建 (Release)",
+      "configurePreset": "qt6.5.3-mingw-release"
+    }
+  ]
+}

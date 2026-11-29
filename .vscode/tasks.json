@@ -1,0 +1,80 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Qt6.5: 配置 (cmake)",
+			"detail": "用 CMakePresets 的 qt6.5.3-mingw 预设生成 build-cmake/（Ninja + MinGW 11.2 + Qt6.5.3）",
+			"type": "shell",
+			"command": "D:/Qt/Tools/CMake_64/bin/cmake.exe",
+			"args": [
+				"--preset",
+				"qt6.5.3-mingw"
+			],
+			"problemMatcher": []
+		},
+		{
+			"label": "Qt6.5: 同步 IntelliSense",
+			"detail": "把 build-cmake/compile_commands.json 复制到工程根目录，供 C/C++ 扩展读取",
+			"type": "shell",
+			"command": "D:/Qt/Tools/CMake_64/bin/cmake.exe",
+			"args": [
+				"-E",
+				"copy_if_different",
+				"build-cmake/compile_commands.json",
+				"compile_commands.json"
+			],
+			"dependsOn": "Qt6.5: 配置 (cmake)",
+			"problemMatcher": []
+		},
+		{
+			"label": "Qt6.5: 构建",
+			"detail": "配置 → 同步 IntelliSense → 编译，产物 build-cmake/NDATools.exe",
+			"type": "shell",
+			"command": "D:/Qt/Tools/CMake_64/bin/cmake.exe",
+			"args": [
+				"--build",
+				"--preset",
+				"qt6.5.3-mingw"
+			],
+			"dependsOn": "Qt6.5: 同步 IntelliSense",
+			"dependsOrder": "sequence",
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": {
+				"base": "$gcc",
+				"fileLocation": [
+					"autoDetect",
+					"${workspaceFolder}"
+				]
+			}
+		},
+		{
+			"label": "Qt6.5: 运行",
+			"detail": "构建后启动程序，PATH 里带上 Qt6.5.3 的 bin 以便加载 DLL",
+			"type": "shell",
+			"command": "${workspaceFolder}/build-cmake/NDATools.exe",
+			"dependsOn": "Qt6.5: 构建",
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"PATH": "D:/Qt/6.5.3/mingw_64/bin;D:/Qt/Tools/mingw1120_64/bin;${env:PATH}"
+				}
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "Qt6.5: 从头重新配置",
+			"detail": "丢弃 build-cmake 缓存重新 configure（改了 CMakeLists 死活不生效时用）",
+			"type": "shell",
+			"command": "D:/Qt/Tools/CMake_64/bin/cmake.exe",
+			"args": [
+				"--preset",
+				"qt6.5.3-mingw",
+				"--fresh"
+			],
+			"problemMatcher": []
+		}
+	]
+}
