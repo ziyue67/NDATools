@@ -1,0 +1,36 @@
+{
+	// .ui / .qrc 当 XML 打开，.pro 当 makefile 高亮
+	"files.associations": {
+		"*.ui": "xml",
+		"*.qrc": "xml",
+		"*.pro": "makefile",
+		"*.pri": "makefile"
+	},
+	// CMake Tools：固定用 Qt 自带的 CMake，并强制走 CMakePresets.json
+	"cmake.cmakePath": "D:/Qt/Tools/CMake_64/bin/cmake.exe",
+	"cmake.useCMakePresets": "always",
+	"cmake.configureOnOpen": true,
+	// IntelliSense 数据源：编译数据库（由「Qt6.5: 同步 IntelliSense」任务刷新）
+	"C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
+	"C_Cpp.default.cppStandard": "c++17",
+	"C_Cpp.default.intelliSenseMode": "windows-gcc-x64",
+	// 构建产物太多，别让它们污染搜索和文件监听
+	"search.exclude": {
+		"**/build/**": true,
+		"**/build-cmake/**": true,
+		"**/build-cmake-release/**": true,
+		"**/.qtcreator/**": true
+	},
+	"files.watcherExclude": {
+		"**/build/**": true,
+		"**/build-cmake/**": true,
+		"**/build-cmake-release/**": true
+	},
+	"files.exclude": {
+		"**/*.autosave": true
+	},
+	// 集成终端里能直接跑 windeployqt / 找得到 Qt DLL
+	"terminal.integrated.env.windows": {
+		"PATH": "D:/Qt/6.5.3/mingw_64/bin;D:/Qt/Tools/mingw1120_64/bin;${env:PATH}"
+	}
+}

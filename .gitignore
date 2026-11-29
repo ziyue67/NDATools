@@ -47,8 +47,9 @@ ui_*.h
 *.qbs.user.*
 CMakeLists.txt.user*
 .qtcreator/
-.vscode/
 .cache/
+.vs/
+.qtide/
 compile_commands.json
 CMakeCache.txt
 CMakeFiles/
