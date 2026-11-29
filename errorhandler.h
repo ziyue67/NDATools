@@ -36,7 +36,7 @@ public:
     //错误来源分类  便于在日志与弹窗中识别 错误归属
     enum ErrorType{
         NetworkError,   //网络异常
-        VakudationError,  //输入 校验异常
+        ValidationError,  //输入 校验异常
         FileError,  //文件读写异常
         ConfingError,  //配置异常
         UnknownError //未知异常
@@ -55,14 +55,14 @@ public:
     //弹出消息框并记录日志 按级别选择图标 /标题   Fatal通常触发退出
     void handleError(ErrorType type,ErrorLevel level,const QString &message,QWidget *parent=nullptr);
 
-    // 仅记录日志 不弹出 保安时间级别和来源
+    // 仅记录日志 不弹出 包含时间级别和来源
     void LogError(const QString &context,const QString &error,ErrorLevel level=Warning);
 
     //设置 切换日志 文件路径和追加   后续按日期 大小 自动流动
-    void serLogFile(const QString &filename);
+    void setLogFile(const QString &filename);
 
     // 开启 关闭 日志写盘
-    void setLoggingEnadbled(bool enabled);
+    void setLoggingEnabled(bool enabled);
 
     //错误来源 枚举转可读字符串
     static QString errorTypeToString(ErrorType type);
@@ -75,8 +75,8 @@ private:
 
     QFile *logFile; //当前打开的日志文件句柄 可能为空nullptr
     QTextStream *logStream; //配套文本流 复制写入编码与刷新
-    QMutex longMutex;   //保护lofFile  logStream的互斥锁
-    bool lofginfEnabled; //总开关
+    QMutex logMutex;   //保护lofFile  logStream的互斥锁
+    bool logingEnabled; //总开关
 
     //初始化 切换当前日志 创建目录与文件
     void initializelogFile();
@@ -91,13 +91,13 @@ private:
     QString currentLogPath;
 
     //按日志切换日志 需要先持有锁
-    void reepennForToday_unlocked();
+    void reopenForToday_unlocked();
 
 };
 
 //订阅宏 统一日志格式与默认等级
-#define LOG_ERROR(const,message) \
-ErrorHandler::instance().logEror(context,message,ErrorHandler::Critical)   //记录严重错误
+#define LOG_ERROR(context, message) \
+ErrorHandler::instance().LogError(context, message, ErrorHandler::Critical) //记录严重错误
 
 #define LOG_Warning(const,message) \
 ErrorHandler::instance().logEror(context,message,ErrorHandler::Warning)   //记录警告
@@ -106,7 +106,7 @@ ErrorHandler::instance().logEror(context,message,ErrorHandler::Warning)   //记�
 ErrorHandler::instance().logEror(context,message,ErrorHandler::Info)  //记录信息
 
 
-#define LOG_ERROR_(type,level,message,parent) \
+#define LOG_ERROR_TeTx(type,level,message,parent) \
 ErrorHandler::instance().handlError(type,level,message,parent)  //弹出并记录 统一入口
 
 
