@@ -1,0 +1,92 @@
+# ============================================================
+# NDATools —— TCP/UDP 多串口协议调试助手
+# ============================================================
+
+# ---------- 构建输出 ----------
+build/
+build-*/
+builds/
+debug/
+release/
+Makefile*
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dll
+*.exe
+*.app
+*.res
+*.rc
+
+# ---------- qmake / Qt 中间产物 ----------
+*.moc
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+*_pch.h.cpp
+*_resource.rc
+*.qm
+*.prl
+*.debug
+.Debug/
+.Release/
+*.Debug/
+*.Release/
+/.qmake.cache
+/.qmake.stash
+**/.qmlls.ini
+*.autosave
+
+# ---------- Qt Creator / IDE 本地配置（含本机绝对路径）----------
+*.pro.user
+*.pro.user.*
+*.qbs.user
+*.qbs.user.*
+CMakeLists.txt.user*
+.qtcreator/
+.vscode/
+.cache/
+compile_commands.json
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+
+# ---------- Visual Studio 生成文件 ----------
+*.ib_pdb_index
+*.idb
+*.ilk
+*.pdb
+*.sln
+*.suo
+*.vcproj
+*.vcxproj
+*vcproj.*.*.user
+*.ncb
+*.sdf
+*.opensdf
+
+# ---------- 崩溃 / 调试日志（JVM、系统转储等）----------
+*.log
+hs_err_pid*.log
+replay_pid*.log
+core
+core.*
+
+# ---------- 系统与编辑器临时文件 ----------
+*~
+*.orig
+*.rej
+.#*
+#*#
+.*.swp
+*.flc
+.DS_Store
+.directory
+Thumbs.db
+
+# ---------- 语言杂项 ----------
+*.pyc
+__pycache__/
