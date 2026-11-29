@@ -12,3 +12,9 @@ FormUDPLinet::~FormUDPLinet()
 {
     delete ui;
 }
+
+void FormUDPLinet::on_pushButton_TCPClinetSendMsg_clicked()
+{
+
+}
+
