@@ -87,6 +87,9 @@ core.*
 .directory
 Thumbs.db
 
+# ---------- 本地工具/助手数据 ----------
+/.workbuddy/
+
 # ---------- 语言杂项 ----------
 *.pyc
 __pycache__/
