@@ -1,4 +1,4 @@
-#ifndef ERRORHANDLER_H
+﻿#ifndef ERRORHANDLER_H
 #define ERRORHANDLER_H
 #include <QObject> //QObject  基类支持 信号槽与qt对象生命周期
 #include <QString>
@@ -99,15 +99,15 @@ private:
 #define LOG_ERROR(context, message) \
 ErrorHandler::instance().LogError(context, message, ErrorHandler::Critical) //记录严重错误
 
-#define LOG_Warning(const,message) \
-ErrorHandler::instance().logEror(context,message,ErrorHandler::Warning)   //记录警告
+#define LOG_Warning(context, message) \
+ErrorHandler::instance().LogError(context, message, ErrorHandler::Warning)   //记录警告
 
-#define LOG_Info(const,message) \
-ErrorHandler::instance().logEror(context,message,ErrorHandler::Info)  //记录信息
+#define LOG_Info(context, message) \
+ErrorHandler::instance().LogError(context, message, ErrorHandler::Info)  //记录信息
 
 
-#define LOG_ERROR_TeTx(type,level,message,parent) \
-ErrorHandler::instance().handlError(type,level,message,parent)  //弹出并记录 统一入口
+#define HANDLE_ERROR(type,level,message,parent) \
+ErrorHandler::instance().handleError(type,level,message,parent)  //弹出并记录 统一入口
 
 
 

@@ -94,3 +94,4 @@ Thumbs.db
 # ---------- 语言杂项 ----------
 *.pyc
 __pycache__/
+.vscode/launch.json
