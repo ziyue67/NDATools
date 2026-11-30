@@ -16,6 +16,7 @@ SOURCES += \
     formtcpserver.cpp \
     formudplinet.cpp \
     formudpsever.cpp \
+    inputvaildator.cpp \
     main.cpp \
     mainwindow.cpp
 
@@ -27,6 +28,7 @@ HEADERS += \
     formtcpserver.h \
     formudplinet.h \
     formudpsever.h \
+    inputvaildator.h \
     mainwindow.h
 
 FORMS += \

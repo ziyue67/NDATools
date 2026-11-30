@@ -30,7 +30,8 @@
 					"ignoreFailures": true
 				}
 			],
-			"preLaunchTask": "Qt6.5: 构建"
+			"preLaunchTask": "Qt6.5: 构建",
+			"visualizerFile": "c:\\Users\\jun23\\AppData\\Roaming\\Code\\User\\workspaceStorage\\354c29924579064aed8bc3f20ae80760\\tonka3000.qtvsctools\\qt.natvis.xml"
 		}
 	]
 }

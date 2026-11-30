@@ -1,4 +1,4 @@
-#ifndef FORMTCPCSERVER_H
+﻿#ifndef FORMTCPCSERVER_H
 #define FORMTCPCSERVER_H
 
 #include <QWidget>
@@ -12,6 +12,8 @@
 #include <QListWidget> //日志列表控件
 #include <QColor>  //日志文件颜色
 #include <QCloseEvent> //窗口关闭事件
+#include <QSettings> //配置文件 持久化配置文件 IP/端口
+#include "errorhandler.h"   //导入自定义 错误处理的弹窗
 namespace Ui {
 class FormTCPServer;
 }
