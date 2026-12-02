@@ -18,7 +18,8 @@ SOURCES += \
     formudpsever.cpp \
     inputvaildator.cpp \
     main.cpp \
-    mainwindow.cpp
+    mainwindow.cpp \
+    network.cpp
 
 HEADERS += \
     errorhandler.h \
@@ -29,7 +30,8 @@ HEADERS += \
     formudplinet.h \
     formudpsever.h \
     inputvaildator.h \
-    mainwindow.h
+    mainwindow.h \
+    network.h
 
 FORMS += \
     formdataconversion.ui \
