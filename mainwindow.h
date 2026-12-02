@@ -1,7 +1,12 @@
-#ifndef MAINWINDOW_H
+﻿#ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include "formtcpserver.h"
+#include "formtcpclinet.h"
+#include "formudpsever.h"
+#include "formudplinet.h"
+
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -19,5 +24,8 @@ public:
 
 private:
     Ui::MainWindow *ui;
+protected:
+    //窗口关闭事件保存 所有子窗口的日志
+    void closeEvent(QCloseEvent *event) override;
 };
 #endif // MAINWINDOW_H

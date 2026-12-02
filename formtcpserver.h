@@ -14,6 +14,8 @@
 #include <QCloseEvent> //窗口关闭事件
 #include <QSettings> //配置文件 持久化配置文件 IP/端口
 #include "errorhandler.h"   //导入自定义 错误处理的弹窗
+#include <QStandardPaths>
+#include <QDir>
 namespace Ui {
 class FormTCPServer;
 }
@@ -55,6 +57,7 @@ public:
     //将列表控件内部保存到文件 （追加或者覆盖由实现决定)
     void savelListWdigetToFile(QListWidget *listWidget);
 
+    void saveLog(); // 保存日志
     //窗口关闭事件 保存日志 清理资源
     void closeEvent(QCloseEvent *event) override;
 public Q_SLOTS:
