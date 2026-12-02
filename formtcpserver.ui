@@ -238,6 +238,9 @@
       <pointsize>11</pointsize>
      </font>
     </property>
+    <property name="plainText">
+     <string>Hello TCP Client</string>
+    </property>
    </widget>
    <widget class="QPushButton" name="pushButton_TCPSeverSendMsg">
     <property name="geometry">

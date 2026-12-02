@@ -205,6 +205,9 @@
       <pointsize>11</pointsize>
      </font>
     </property>
+    <property name="plainText">
+     <string>Hello TCP Server</string>
+    </property>
    </widget>
    <widget class="QPushButton" name="pushButton_TCPClinetSendMsg">
     <property name="geometry">
@@ -259,7 +262,7 @@
    <property name="title">
     <string>客户端消息列表：</string>
    </property>
-   <widget class="QPlainTextEdit" name="plainTextEdit_TCPClinetMsg">
+   <widget class="QPlainTextEdit" name="plainTextEdit_TCPClientMsgList">
     <property name="geometry">
      <rect>
       <x>10</x>

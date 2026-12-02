@@ -5,7 +5,8 @@
 #include <QRegularExpression>       // Qt正则表达式类，用于模式匹配和校验
 #include <QHostAddress>             // Qt主机地址类，用于解析和验证IP地址
 #include <QAbstractSocket>          // Qt抽象套接字类，提供协议枚举（IPv4/IPv6）
-
+#include <QFileInfo>
+#include <QUrl>
 #ifdef _MSC_VER
 #pragma execution_character_set("utf-8");
 #endif // _MSC_VER
