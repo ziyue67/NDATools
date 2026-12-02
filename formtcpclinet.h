@@ -18,7 +18,7 @@
 #include "network.h"            // 自定义网络通信封装（连接/发收）
 #include "errorhandler.h"       // 统一错误处理/提示
 #include "inputvaildator.h"    // 输入校验工具（IP 端口等）
-
+#include <QNetworkInterface>
 namespace Ui {
 class FormTCPClinet;
 }
