@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+﻿cmake_minimum_required(VERSION 3.16)
 
 # ---------------------------------------------------------------------------
 # NDATools —— TCP/UDP 多串口协议调试助手
@@ -10,6 +10,14 @@ cmake_minimum_required(VERSION 3.16)
 # ---------------------------------------------------------------------------
 
 project(NDATools VERSION 1.0.0 LANGUAGES CXX)
+
+# 本机唯一完整的 Qt 是 MinGW 版（D:/Qt/6.5.3/mingw_64）。用 MSVC 编译它必然失败：
+#   1) MSVC 默认 __cplusplus == 199711L，Qt 头部 qcompilerdetection.h 直接 #error
+#   2) 就算加上 /std:c++17，MSVC 生成的 .obj 也链接不了 MinGW 的 libQt6*.a
+# 所以这里直接把错误提前成一行，别让人在几百条模板错误里找原因。
+if(MSVC)
+    message(FATAL_ERROR "Qt 是 MinGW 版，请选用 CMakePresets 的 qt6.5.3-mingw 预设（Ninja + MinGW 11.2），不要用 MSVC 生成器/工具集。")
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,6 +41,13 @@ set(PROJECT_SOURCES
 
     errorhandler.cpp
     errorhandler.h
+
+    # 网络层与输入校验（Network 带 Q_OBJECT，必须在源文件列表里 AUTOMOC 才会生成 moc）
+    network.cpp
+    network.h
+
+    inputvaildator.cpp
+    inputvaildator.h
 
     formdataconversion.cpp
     formdataconversion.h
