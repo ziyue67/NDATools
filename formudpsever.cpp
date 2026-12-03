@@ -245,7 +245,7 @@ void FormUDPSever::on_pushButton_UDpServerStart_clicked()
         if (udpServerSocket->bind(hostAddress, port)) {
 			ui->pushButton_UDpServerStart->setText("关闭监听");
             udpServerAppendStrItem(1, "UDP服务器启动监听成功", false);
-            serverRunning = false;
+            serverRunning = true;
 
 			//保存配置IP和端口
             QSettings settings;
