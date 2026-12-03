@@ -10,6 +10,7 @@ QT += network
 
 SOURCES += \
     errorhandler.cpp \
+    formchilddataconversion.cpp \
     formdataconversion.cpp \
     formdateexchange.cpp \
     formtcpclinet.cpp \
@@ -23,6 +24,7 @@ SOURCES += \
 
 HEADERS += \
     errorhandler.h \
+    formchilddataconversion.h \
     formdataconversion.h \
     formdateexchange.h \
     formtcpclinet.h \
@@ -34,6 +36,7 @@ HEADERS += \
     network.h
 
 FORMS += \
+    formchilddataconversion.ui \
     formdataconversion.ui \
     formdateexchange.ui \
     formtcpclinet.ui \
