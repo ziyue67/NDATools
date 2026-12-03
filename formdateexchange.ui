@@ -30,7 +30,7 @@
      <string>数据转换</string>
     </attribute>
    </widget>
-   <widget class="QWidget" name="tab_2">
+   <widget class="FormChildDataConversion" name="tab_2">
     <attribute name="title">
      <string>数据校验</string>
     </attribute>
@@ -42,6 +42,12 @@
    <class>FormDataConversion</class>
    <extends>QWidget</extends>
    <header>formdataconversion.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>FormChildDataConversion</class>
+   <extends>QWidget</extends>
+   <header>formchilddataconversion.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>
