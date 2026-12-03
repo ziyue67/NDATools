@@ -78,6 +78,25 @@ build/                 Qt Creator 的构建目录（git 忽略）
 build-cmake/           CMake 构建目录（git 忽略）
 ```
 
+## 常见故障
+
+### 满屏 `命名空间 "std" 没有成员 "variant"` / `缺少 类模板 "QList" 的参数列表` / `ld returned 1 exit status`
+
+两种原因，别混为一谈：
+
+1. **编译器用成了 MSVC**（Visual Studio 默认工具集、或 IDE 里选了 MSVC 套件）。
+   症状里有 `#error 指令: "Qt requires a C++17 compiler... On MSVC, you must pass the /Zc:__cplusplus option to the compiler."`
+   —— 这句只在 `Q_CC_MSVC` 分支里（`qcompilerdetection.h:1224`），所以见到它就说明是 MSVC 在编译。
+   本机 Qt 是 MinGW 版，MSVC 根本链不了 `libQt6Core.a`，加 `/std:c++17 /Zc:__cplusplus` 也救不回来。
+   **解法：切到 `qt6.5.3-mingw` 预设（Ninja + MinGW 11.2），别用 MSVC 生成器。**
+   `CMakeLists.txt` 顶部已加了 `if(MSVC) message(FATAL_ERROR ...)` 提前拦截。
+
+2. **CMakeLists.txt 的源码列表漏了文件**。`.pro` 里有的文件（例如 `network.cpp`、`inputvaildator.cpp`）
+   没加进 `PROJECT_SOURCES` 时，能编译通过但链接时报一堆 `undefined reference to Network::...`，
+   最后一行就是 `collect2.exe: error: ld returned 1 exit status`。
+   `Network` 带 `Q_OBJECT`，不在源文件列表里 `AUTOMOC` 也不会生成它的 `staticMetaObject`。
+   **解法：改源码时 `.pro` 与 `CMakeLists.txt` 两边同步。**
+
 ## 已知问题
 
 - `FormTCPServer::CheckIPAddrIsVaild()` 目前是空实现，编译会报 `no return statement in function returning non-void` 警告，属于待完成功能。

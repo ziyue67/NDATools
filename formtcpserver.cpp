@@ -147,36 +147,59 @@ FormTCPServer::FormTCPServer(QWidget *parent)
 //析构函数 清理socket 关闭服务器与UI  主动端口 关闭所有socket 防止资源悬挂    异常捕捉避免析构抛出
 FormTCPServer::~FormTCPServer()
 {
-    delete ui;
+    //delete ui;
+    //qDebug() << "FormTCPServer析构函数被调用";
+    //try {
+    //    for (auto client : tcpSocketList) {
+    //        if (client) {
+    //            client->disconnect(); //断开信号槽
+    //        }
+    //        if (client->state() != QAbstractSocket::UnconnectedState) {  //若未断开 则关闭连接 还有连接
+    //            client->close(); //关闭socket连接  立即中断
+    //        }
+    //        client->setParent(nullptr);  //解除父子关系 避免重复析构
+    //        delete client; //释放资源
+    //    }
+    //    tcpSocketList.clear(); //清空列表
+    //    if (tcpSever) {
+    //        tcpSever->disconnect();  //断开信号槽
+    //        tcpSever->close();   //关闭监听
+    //    }
+    //    tcpSever = nullptr;   //置空指针
+    //    tcpServerSocket = nullptr;  //释放ui
+    //    if (ui) {
+    //        delete ui;
+    //        ui = nullptr;
+    //    }
+    //}
+    //catch (const std::exception& e) {
+    //    qWarning() << " FormTCPServer 析构是发生异常" << e.what();
+    //}
+    //catch (...) {
+    //    qWarning() << " FormTCPServer析构是发送未知异常";
+    //}
     qDebug() << "FormTCPServer析构函数被调用";
-    try {
-        for (auto client : tcpSocketList) {
-            if (client) {
-                client->disconnect(); //断开信号槽
-            }
-            if (client->state() != QAbstractSocket::UnconnectedState) {  //若未断开 则关闭连接 还有连接
-                client->close(); //关闭socket连接  立即中断
-            }
-            client->setParent(nullptr);  //解除父子关系 避免重复析构
-            delete client; //释放资源
-        }
-        tcpSocketList.clear(); //清空列表
-        if (tcpSever) {
-            tcpSever->disconnect();  //断开信号槽
-            tcpSever->close();   //关闭监听
-        }
-        tcpSever = nullptr;   //置空指针
-        tcpServerSocket = nullptr;  //释放ui
-        if (ui) {
-            delete ui;
-            ui = nullptr;
-        }
+
+    if (tcpSever) {
+        tcpSever->disconnect();
+        tcpSever->close();
     }
-    catch (const std::exception& e) {
-        qWarning() << " FormTCPServer 析构是发生异常" << e.what();
+
+    for (QTcpSocket* client : qAsConst(tcpSocketList)) {
+        if (!client) {
+            continue;
+        }
+
+        client->disconnect();
+        client->close();
     }
-    catch (...) {
-        qWarning() << " FormTCPServer析构是发送未知异常";
+
+    tcpSocketList.clear();
+    tcpServerSocket = nullptr;
+
+    if (ui) {
+        delete ui;
+        ui = nullptr;
     }
 }
 //启动监听 校验 IP/端口 并持有化配置
