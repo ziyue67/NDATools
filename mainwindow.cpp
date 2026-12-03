@@ -28,11 +28,11 @@ void MainWindow::closeEvent(QCloseEvent* event)
         ui->tab_TCPCLinet->saveLog();
     }
 
-    // if(ui->tab_UDPServer){
-    //     ui->tab_UDPServer->saveLog();
-    // }
-    // if(ui->tab_UDPClinet){
-    //     ui->tab_UDPClinet->saveLog();
-    // }
+     if(ui->tab_UDPServer){
+         ui->tab_UDPServer->saveLog();
+     }
+     if(ui->tab_UDPClinet){
+         ui->tab_UDPClinet->saveLog();
+     }
         
 }
