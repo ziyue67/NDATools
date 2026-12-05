@@ -54,6 +54,6 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 RESOURCES += \
     imges.qrc
-
+RC_FILE += applogo.rc
 # Windows 下给 exe 文件本身加图标（资源管理器里显示的那个）
 RC_ICONS = images/NDALogo.ico

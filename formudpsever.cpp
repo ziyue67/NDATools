@@ -293,7 +293,29 @@ void FormUDPSever::on_pushButton_UDPServerClose_clicked()
 // 发送测试消息按钮点击事件：向最近连接的客户端发送测试消息
 void FormUDPSever::on_pushButton_TCPSeverSendMsg_clicked()
 {
-
+    if (!udpServerSocket || !serverRunning) {
+        HANDLE_ERROR(ErrorHandler::NetworkError, ErrorHandler::Warning, "服务器未启动，无法发送", this);
+        return;
+    }
+    if (m_lastClientAddress.isNull() || m_lastClientPort == 0) {
+        udpServerAppendStrItem(3, "还没有客户端发来数据，不知道要发给谁", false);
+        return;
+    }
+    const QByteArray payload = ui->plainTextEdit_UDPseverSendDate->toPlainText().toUtf8();
+    if (payload.isEmpty()) {
+        udpServerAppendStrItem(3, "发送内容为空", false);
+        return;
+    }
+    const qint64 sent = udpServerSocket->writeDatagram(payload, m_lastClientAddress, m_lastClientPort);
+    if (sent == -1) {
+        udpServerAppendStrItem(3, QString("发送失败：%1]").arg(udpServerSocket->errorString()), false);
+        return;
+    }
+    udpServerAppendStrItem(1, QString("已发送 %1 字节给 %2:%3：%4")
+        .arg(sent)
+        .arg(m_lastClientAddress.toString())
+        .arg(m_lastClientPort)
+        .arg(QString::fromUtf8(payload)), false);
 }
 // 读取并处理收到的数据报：当UDP套接字有数据可读时自动调用
 void FormUDPSever::updSeverReadPendingDatagrams()
