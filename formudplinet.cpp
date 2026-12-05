@@ -238,27 +238,27 @@ void FormUDPLinet::on_pushButton_TCPClinetSendMsg_clicked()
 void FormUDPLinet::on_pushButton_TDPClinetConnect_clicked()
 {
     try {
-        if (!ui->pushButton_TDPClinetConnect->isEnabled()) {
+        if (!ui->pushButton_TDPClinetConnect->isEnabled()) { // 防止按钮被禁用时误触
             qDebug() << "Connection button is disabled, ignoring click";
             return;
         }
-        connected = false;
-        QString ipaddress = ui->comboBox_UDPClinetIP->currentText();
-        int port = ui->spinBox_UDPClinetPort->value();
+        connected = false; // 重置连接状态，等待结果 
+        QString ipaddress = ui->comboBox_UDPClinetIP->currentText(); // 读取目标 IP 
+        int port = ui->spinBox_UDPClinetPort->value();// 读取目标端口 
 
-        auto ipValidation = InputValidator::validatorNetworkAddress(ipaddress);
+        auto ipValidation = InputValidator::validatorNetworkAddress(ipaddress); // 校验 IP/主机名
         if (!ipValidation.isValid) {
-            HANDLE_ERROR(ErrorHandler::ValidationError, ErrorHandler::Warning,
+            HANDLE_ERROR(ErrorHandler::ValidationError, ErrorHandler::Warning,// 弹警告
                          ipValidation.errorMessage, this);
-            ui->comboBox_UDPClinetIP->setFocus();
+            ui->comboBox_UDPClinetIP->setFocus();// 聚焦便于修改
             return;
         }
 
         auto portValidation = InputValidator::validatorPort(port);
         if (!portValidation.isValid) {
             HANDLE_ERROR(ErrorHandler::ValidationError, ErrorHandler::Warning,
-                         portValidation.errorMessage, this);
-            ui->spinBox_UDPClinetPort->setFocus();
+                         portValidation.errorMessage, this);// 弹警告
+            ui->spinBox_UDPClinetPort->setFocus();// 聚焦便于修改
             return;
         }
 
@@ -266,14 +266,14 @@ void FormUDPLinet::on_pushButton_TDPClinetConnect_clicked()
 
         // 保存最近使用的目标地址，下次打开界面自动恢复
         {
-            QSettings settings;
+            QSettings settings; // 持久化最新IP/端口
             settings.setValue("UDPClient/lastIp", ipaddress);
             settings.setValue("UDPClient/lastPort", static_cast<int>(port));
-            settings.sync();
+            settings.sync(); // 立即同步到磁盘，确保数据保存
         }
 
-        ui->pushButton_TDPClinetConnect->setEnabled(false);
-        ui->pushButton_UDPClinetDiscoonect->setEnabled(true);
+        ui->pushButton_TDPClinetConnect->setEnabled(false); // 禁用连接按钮
+        ui->pushButton_UDPClinetDiscoonect->setEnabled(true);// 允许断开
 
         // 懒创建套接字：只在第一次连接时创建并绑定 readyRead
         if (!UDPClientSocket) {
@@ -286,7 +286,7 @@ void FormUDPLinet::on_pushButton_TDPClinetConnect_clicked()
         // 记录"正在连接"
         QString strTemp = QString("\n[%1]\n尝试连接到 %2:%3")
                               .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss"))
-                              .arg(ipaddress).arg(port);
+                              .arg(ipaddress).arg(port); // 追加"正在连接"日志
         ui->plainTextEdit_UDPClinetMsg->appendPlainText(strTemp);
 
         // UDP 无连接：不调用 connectToHost，发送时用 writeDatagram 指定目标
@@ -298,18 +298,18 @@ void FormUDPLinet::on_pushButton_TDPClinetConnect_clicked()
             QString("[%1] 连接服务器成功")
                 .arg(QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss")));
     }
-    catch (const std::exception& e) {
+    catch (const std::exception& e) { // 捕获标准异常
         LOG_ERROR("UDP客户端", QString("连接时发生异常: %1").arg(e.what()));
         HANDLE_ERROR(ErrorHandler::UnknownError, ErrorHandler::Critical,
                      QString("连接时发生异常: %1").arg(e.what()), this);
-        ui->pushButton_TDPClinetConnect->setEnabled(true);
+        ui->pushButton_TDPClinetConnect->setEnabled(true); // 恢复按钮状态
         ui->pushButton_UDPClinetDiscoonect->setEnabled(false);
-    }
-    catch (...) {
+    } 
+    catch (...) {// 捕获未知异常
         LOG_ERROR("UDP客户端", "连接时发生未知异常");
         HANDLE_ERROR(ErrorHandler::UnknownError, ErrorHandler::Critical,
                      "连接时发生未知异常", this);
-        ui->pushButton_TDPClinetConnect->setEnabled(true);
+        ui->pushButton_TDPClinetConnect->setEnabled(true); // 恢复按钮状态
         ui->pushButton_UDPClinetDiscoonect->setEnabled(false);
     }
 }
