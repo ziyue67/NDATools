@@ -20,6 +20,8 @@ Makefile*
 *.app
 *.res
 *.rc
+# applogo.rc 是 exe 图标与 DPI 清单的资源脚本，必须入库
+!applogo.rc
 
 # ---------- qmake / Qt 中间产物 ----------
 *.moc

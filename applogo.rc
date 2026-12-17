@@ -1,0 +1,4 @@
+IDI_ICON1 ICON DISCARDABLE "./images/NDALogo.ico"
+
+// DPI感知manifest：确保应用程序在不同DPI显示器上界面不变形
+1 RT_MANIFEST "NDATools.manifest"
