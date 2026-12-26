@@ -52,6 +52,13 @@ public:
     // 获取 全局单例 首调时创建并初始化日志
     static ErrorHandler& instance();
 
+    // 统一的应用数据目录（Windows: %APPDATA%/NDATools，Linux: ~/.local/share/NDATools）
+    // 与 exe 文件名无关；目录不存在时自动创建，创建失败返回空字符串
+    static QString appDataDir();
+
+    // 拼接应用数据目录下的完整文件路径（如日志文件）；目录不可用时返回空字符串
+    static QString appDataFilePath(const QString &fileName);
+
     //弹出消息框并记录日志 按级别选择图标 /标题   Fatal通常触发退出
     void handleError(ErrorType type,ErrorLevel level,const QString &message,QWidget *parent=nullptr);
 
@@ -80,6 +87,9 @@ private:
 
     //初始化 切换当前日志 创建目录与文件
     void initializelogFile();
+
+    // 不加锁版本的 setLogFile，供已持有 logMutex 的内部函数调用（避免自锁死锁）
+    void setLogFile_unlocked(const QString &filename);
 
     //在持有锁状态下 写入日志并刷新
     void writeToLog(const QString &message);

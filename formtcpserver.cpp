@@ -350,22 +350,16 @@ void FormTCPServer::savelListWdigetToFile(QListWidget* listWidget) {
         qWarning() << "FormTcpServer::saveListWidgetToFile: listWidget is null";
         return;
     }
-    // 获取配置文件所在目录（与QSettings配置文件同一目录）
-    // 使用AppDataLocation的父目录，确保与INI文件在同一目录：%APPDATA%\NDATools
-    QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir appDataDir(appDataPath);
-    // 如果路径以应用名称结尾，则使用父目录
-    QString appName = QApplication::applicationName();
-    if (!appName.isEmpty() && (appDataPath.endsWith("/" + appName) ||
-        appDataPath.endsWith("\\" + appName))) {
-        QDir parentDir = appDataDir;
-        if (parentDir.cdUp()) {
-            appDataPath = parentDir.absolutePath();
-        }
+    if (listWidget->count() == 0) {
+        return; // 没有日志内容时不保存，也不弹提示
     }
-    QDir().mkpath(appDataPath); //确保目录存在
-
-    QString fileName = QDir(appDataDir).filePath("TCPServerLogfile.txt"); //使用固定文件名 追加模式
+    // 统一放到应用数据目录（%APPDATA%\NDATools），目录不存在会自动创建
+    const QString fileName = ErrorHandler::appDataFilePath(QStringLiteral("TCPServerLogfile.txt"));
+    if (fileName.isEmpty()) {
+        qWarning() << "TCP服务器日志保存失败: 无法创建应用数据目录";
+        QMessageBox::critical(this, "错误", "保存失败: 无法创建日志目录");
+        return;
+    }
 
     bool fileExists = QFile::exists(fileName); //检查文件是否存在
 
@@ -411,16 +405,15 @@ void FormTCPServer::savelListWdigetToFile(QListWidget* listWidget) {
 #endif
         file.close();
         qDebug() << "TCP服务器日志已保存至:" << fileName;
-        // 注意：窗口关闭时不显示消息框，避免阻塞
-        if (this->isVisible()) {
-            QMessageBox::information(this, "成功", QString("日志已保存至 %1").arg(fileName));
-        }
+        // 弹窗告知保存位置，方便用户直接去查看日志文件
+        QMessageBox::information(this, "成功",
+                                 QString("日志已保存至 %1").arg(QDir::toNativeSeparators(fileName)));
     }
     else {
-        qWarning() << "TCP服务器日志保存失败:" << file.errorString();
-        if (this->isVisible()) {
-            QMessageBox::critical(this, "错误", "保存失败: " + file.errorString());
-        }
+        qWarning() << "TCP服务器日志保存失败:" << file.errorString() << fileName;
+        QMessageBox::critical(this, "错误",
+                              QString("保存失败: %1\n文件: %2")
+                                  .arg(file.errorString(), QDir::toNativeSeparators(fileName)));
     }
 }
 //保存日志

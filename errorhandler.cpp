@@ -26,6 +26,42 @@ ErrorHandler &ErrorHandler::instance(){
     return instance; //返回引用 避免拷贝
 }
 
+//统一的应用数据目录：Windows 为 %APPDATA%/NDATools，Linux 为 ~/.local/share/NDATools
+//注意不能用 GenericDataLocation：它在 Windows 上指向 Local（%LOCALAPPDATA%），
+//与文档和旧版日志所在的 Roaming（%APPDATA%）不一致。
+//这里从 AppDataLocation 去掉末尾的<应用名>，得到 %APPDATA%（或 ~/.local/share），
+//这样无论 exe 被改名成什么，目录都固定不变。目录不存在时创建，创建失败返回空字符串
+QString ErrorHandler::appDataDir(){
+    QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (base.isEmpty()) {
+        base = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    }
+    if (base.isEmpty()) {
+        base = QDir::homePath(); //兜底：极端环境下退回用户主目录
+    }
+    const QString appName = QCoreApplication::applicationName();
+    QDir parent(base);
+    if (!appName.isEmpty() && parent.dirName().compare(appName, Qt::CaseInsensitive) == 0) {
+        parent.cdUp(); //去掉末尾的<应用名>
+        base = parent.absolutePath();
+    }
+    const QString dir = QDir(base).filePath(QStringLiteral("NDATools"));
+    if (!QDir().mkpath(dir)) { //目录已存在时同样返回 true
+        qWarning() << "无法创建应用数据目录:" << dir;
+        return QString();
+    }
+    return dir;
+}
+
+//拼接数据目录下的文件完整路径，目录不可用时返回空字符串
+QString ErrorHandler::appDataFilePath(const QString &fileName){
+    const QString dir = appDataDir();
+    if (dir.isEmpty()) {
+        return QString();
+    }
+    return QDir(dir).filePath(fileName);
+}
+
 
 //弹出消息框并记录日志 按级别选择图标 /标题   Fatal通常触发退出
 void ErrorHandler::handleError(ErrorType type,ErrorLevel level,const QString &message,QWidget *parent){
@@ -90,7 +126,7 @@ void ErrorHandler::LogError(const QString &context,const QString &error,ErrorLev
     QString timestamp=QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss"); //当前时间
     QString levelStr=errorLevelToString(level); //级别文本
 
-    QString logMessage=QString("[%1][%2][%3][%4]").arg(timestamp,context,error);
+    QString logMessage=QString("[%1][%2][%3][%4]").arg(timestamp,levelStr,context,error);
     writeToLog(logMessage);
 
 
@@ -99,7 +135,11 @@ void ErrorHandler::LogError(const QString &context,const QString &error,ErrorLev
 //设置 切换日志 文件路径和追加   后续按日期 大小 自动流动
 void ErrorHandler::setLogFile(const QString &filename){
     QMutexLocker Locker(&logMutex);
+    setLogFile_unlocked(filename);
+}
 
+//不加锁版本：只允许在已持有 logMutex 或构造阶段调用
+void ErrorHandler::setLogFile_unlocked(const QString &filename){
     if(logStream){
         delete logStream;
         logStream=nullptr;
@@ -122,9 +162,9 @@ void ErrorHandler::setLogFile(const QString &filename){
 #endif
     }
     else{  //打开失败释放指针并发出警告
+        qWarning()<<"无法打开日志文件:"<<filename<<logFile->errorString();
         delete logFile;
         logFile=nullptr;
-        qWarning()<<"无法打开日志文件:"<<filename;
     }
 }
 
@@ -148,12 +188,12 @@ QString ErrorHandler::errorTypeToString(ErrorType type){
 
 //按大小滚动日志文件
 void ErrorHandler::rolloverIfNeeded_unlocked(qint64 maxBytes){
-    if(currentLogPath.isEmpty()||!logFile)return; //未初始化跳过
+    if(currentLogPath.isEmpty()||!logFile||!logStream)return; //未初始化跳过
     QFileInfo info(*logFile);//查询文件当前大小
     if(info.size()<maxBytes) return; //未超阈值则不滚动
 
     //生产带时间戳的滚动文件名
-    QString timeSuffix=QDateTime::currentDateTime().toString("yyyMMDd_hhmmss");
+    QString timeSuffix=QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
     QString rolled=currentLogPath;
     rolled.replace(".log",QString("_%1.log").arg(timeSuffix));
     logStream->flush(); //刷新缓冲
@@ -161,28 +201,22 @@ void ErrorHandler::rolloverIfNeeded_unlocked(qint64 maxBytes){
     QFile::rename(currentLogPath,rolled); //重命名未历史文件
 
 
-    //释放旧指针
+    //释放旧指针（内部使用不加锁版本，避免重复加锁导致死锁）
     delete logStream;
     delete logFile;
     logStream=nullptr;
     logFile=nullptr;
-    setLogFile(currentLogPath);//重新创建一个同名文件
-
+    setLogFile_unlocked(currentLogPath);//重新创建一个同名文件
 }
 //按日志切换日志 需要先持有锁
 void ErrorHandler::reopenForToday_unlocked(){
     if(currentLogPath.isEmpty()) return;  //未初始化跳过
-    QString today=QDate::currentDate().toString("yyyMMddd");//日期
+    QString today=QDate::currentDate().toString("yyyyMMdd");//日期
     if(currentLogPath.contains(today))return ;//已是今日文件则不切换
-    QString appDataPath=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(appDataPath);//确保目录存在
-    QString newPath=QString("%1NDATools_%2.log").arg(appDataPath).arg(today); //新日期
+    QString newPath=appDataFilePath(QString("NDATools_%1.log").arg(today)); //新日期日志路径
+    if(newPath.isEmpty()) return; //数据目录不可用 保持原文件继续写
     logStream->flush();//刷新当前文件
-    logFile->close();//关闭旧文件
-    delete logStream; //释放文件
-    delete logFile;
-    logStream=nullptr;
-    logFile=nullptr;
+    setLogFile_unlocked(newPath); //关闭旧文件并打开新日期文件
 }
 
 //错误级别枚举转化可读字符串
@@ -192,25 +226,22 @@ QString ErrorHandler::errorLevelToString(ErrorLevel level){
     case Warning :return "警告";
     case Critical :return "错误";
     case Fatal :return "致命";
-    default:return "求和";
+    default:return "未知";
     }
 }
 //初始化 切换当前日志 创建目录与文件
 void ErrorHandler::initializelogFile(){
-    //日志 目录:平台
-    QString appDataPath=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(appDataPath);//确保目录存在
-    //日志文件名:按日期分片 比如 NDATools_20261129.log
-    QString logFileName=QString("%1NDATools_%2.log").arg(appDataPath).arg(QDate::currentDate().toString("yyyyMMdd"));
+    //日志文件名:按日期分片 比如 NDATools_20261129.log，统一放在应用数据目录下
+    QString logFileName=appDataFilePath(QString("NDATools_%1.log").arg(QDate::currentDate().toString("yyyyMMdd")));
+    if(logFileName.isEmpty()){
+        qWarning()<<"初始化日志失败: 无法创建应用数据目录";
+        return;
+    }
     setLogFile(logFileName); //打开 切换日志文件
 
     if(logStream){
         writeToLog("=== NDATools 启动====");
     }
-
-
-
-
 }
 // 开启 关闭 日志写盘
 void ErrorHandler::setLoggingEnabled(bool enabled){

@@ -1,5 +1,6 @@
 ﻿#include "formdataconversion.h"
 #include "ui_formdataconversion.h"
+#include "errorhandler.h"
 #include <QApplication>
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -58,27 +59,15 @@ void FormDataConversion::saveLog()
     if (logEntries.isEmpty()) {
         return; // 没有日志需要保存
     }
-    // 步骤2：获取应用程序数据目录（与QSettings配置文件同一目录）
-    // 使用AppDataLocation的父目录，确保与INI文件在同一目录：%APPDATA%\NDATools
-	QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir appDataDir(appDataPath);
-    // 如果路径以应用名称结尾，则使用父目录
-    QString appName = QApplication::applicationName();
-    if (!appName.isEmpty() && (appDataPath.endsWith("/" + appName) ||
-        appDataPath.endsWith("\\" + appName))) {
-        QDir parentDir = appDataDir;
-        if (parentDir.cdUp()) {
-            appDataPath = parentDir.absolutePath();
-        }
-    }
-    // 步骤3：创建目录（如果不存在）
-    if (!QDir().mkpath(appDataPath)) {
-        qWarning() << "FormChildDataConversion::saveLog: 无法创建目录" << appDataPath;
+    // 步骤2：统一取应用数据目录下的日志文件路径（%APPDATA%\NDATools）
+    // 目录不存在时由 appDataFilePath 自动创建，确保后续写入一定落在已存在的目录里
+    QString fileName = ErrorHandler::appDataFilePath(QStringLiteral("DataConversionLogfile.txt"));
+    if (fileName.isEmpty()) {
+        qWarning() << "FormDataConversion::saveLog: 无法创建日志目录";
+        QMessageBox::critical(this, "错误", "保存失败: 无法创建日志目录");
         return;
-    }   
-    // 步骤4：构建文件路径
-    // 性能优化：使用 QStringLiteral 避免临时字符串对象分配
-    QString fileName = QDir(appDataPath).filePath(QStringLiteral("DataConversionLogfile.txt"));
+    }
+    // 步骤3：检查文件是否存在，决定追加还是覆盖
 	bool fileExists = QFile::exists(fileName);
 	QIODevice::OpenMode openMode = fileExists ?
 		(QIODevice::Append | QIODevice::Text) :    // 追加模式（文件存在）
@@ -121,21 +110,15 @@ void FormDataConversion::saveLog()
             // 步骤10：清空已保存的日志条目
             logEntries.clear();
 
-            if (this->isVisible()) {
-                // 性能优化：使用 QStringLiteral 避免临时字符串对象分配
-                QMessageBox::information(this, QStringLiteral("成功"), QStringLiteral("日志已保存至 %1").arg(fileName));
-
-            }
-           
-
+            // 弹窗告知保存位置，方便用户直接去查看日志文件
+            QMessageBox::information(this, QStringLiteral("成功"),
+                                     QStringLiteral("日志已保存至 %1").arg(QDir::toNativeSeparators(fileName)));
         }
     else {
-        // 文件打开失败，记录警告并显示错误消息框
-        qWarning() << "数据转换工具日志保存失败:" << file.errorString();
-        if (this->isVisible()) {
-            // 性能优化：使用 QStringLiteral 避免临时字符串对象分配
-            QMessageBox::critical(this, QStringLiteral("错误"), QStringLiteral("保存失败: ") + file.errorString());
-        }
+        qWarning() << "数据转换工具日志保存失败:" << file.errorString() << fileName;
+        QMessageBox::critical(this, QStringLiteral("错误"),
+                              QStringLiteral("保存失败: %1\n文件: %2")
+                                  .arg(file.errorString(), QDir::toNativeSeparators(fileName)));
     }
  }
 
@@ -449,29 +432,18 @@ void FormDataConversion::savePlainTextEditToFile(QPlainTextEdit* plainTextEdit)
         qWarning() << "FormDataConversion::savePlainTextEditToFile: plainTextEdit is null";
         return;
     }
-
-    // 步骤2：获取应用程序数据目录（与QSettings配置文件同一目录）
-    // 使用AppDataLocation的父目录，确保与INI文件在同一目录：%APPDATA%\NDATools
-    QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir appDataDir(appDataPath);
-    // 如果路径以应用名称结尾，则使用父目录
-    QString appName = QApplication::applicationName();
-    if (!appName.isEmpty() && (appDataPath.endsWith("/" + appName) ||
-        appDataPath.endsWith("\\" + appName))) {
-        QDir parentDir = appDataDir;
-        if (parentDir.cdUp()) {
-            appDataPath = parentDir.absolutePath();
-        }
+    if (plainTextEdit->toPlainText().trimmed().isEmpty()) {
+        return; // 没有日志内容时不保存，也不弹提示
     }
 
-    // 步骤3：创建目录（如果不存在）
-    if (!QDir().mkpath(appDataPath)) {
-        qWarning() << "FormChildDataConversion::savePlainTextEditToFile: 无法创建目录" << appDataPath;
+    // 步骤2：统一取应用数据目录下的日志文件路径（%APPDATA%\NDATools）
+    // 目录不存在时由 appDataFilePath 自动创建
+    QString fileName = ErrorHandler::appDataFilePath(QStringLiteral("DataConversionLogfile.txt"));
+    if (fileName.isEmpty()) {
+        qWarning() << "FormDataConversion::savePlainTextEditToFile: 无法创建日志目录";
+        QMessageBox::critical(this, "错误", "保存失败: 无法创建日志目录");
         return;
     }
-
-    // 步骤4：构建文件路径
-    QString fileName = QDir(appDataPath).filePath("DataConversionLogfile.txt");
 
     // 步骤5：检查文件是否存在，决定打开模式
     bool fileExists = QFile::exists(fileName);
@@ -510,18 +482,15 @@ void FormDataConversion::savePlainTextEditToFile(QPlainTextEdit* plainTextEdit)
         // 步骤9：关闭文件
         file.close();
         qDebug() << "数据转换工具日志已保存至:" << fileName;
-
-        // 注意：窗口关闭时不显示消息框，避免阻塞
-        if (this->isVisible()) {
-            QMessageBox::information(this, "成功", QString("日志已保存至 %1").arg(fileName));
-        }
+        // 弹窗告知保存位置，方便用户直接去查看日志文件
+        QMessageBox::information(this, QStringLiteral("成功"),
+                                 QStringLiteral("日志已保存至 %1").arg(QDir::toNativeSeparators(fileName)));
     }
     else {
-        // 文件打开失败，记录警告并显示错误消息框
-        qWarning() << "数据转换工具日志保存失败:" << file.errorString();
-        if (this->isVisible()) {
-            QMessageBox::critical(this, "错误", "保存失败: " + file.errorString());
-        }
+        qWarning() << "数据转换工具日志保存失败:" << file.errorString() << fileName;
+        QMessageBox::critical(this, QStringLiteral("错误"),
+                              QStringLiteral("保存失败: %1\n文件: %2")
+                                  .arg(file.errorString(), QDir::toNativeSeparators(fileName)));
     }
 
 }

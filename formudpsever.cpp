@@ -448,24 +448,16 @@ void FormUDPSever::saveListWidgetToFIle(QListWidget * listWidget)
         qWarning() << "FormUDPServer::saveListWidgetToFile: listWidget is null";
         return;
     }
-    // 获取应用程序数据目录：获取应用程序可以写入数据的标准目录路径
-    // 使用AppDataLocation的父目录，确保与INI文件在同一目录：%APPDATA%\NDATools
-    QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir appDataDir(appDataPath);
-    // 如果路径以应用名称结尾，则使用父目录
-    QString appName = QApplication::applicationName();
-
-    if (!appName.isEmpty() && (appDataPath.endsWith("/" + appName) ||
-        appDataPath.endsWith("\\" + appName))) {
-        QDir parentDir = appDataDir;
-        if (parentDir.cdUp()) {
-            appDataPath = parentDir.absolutePath();
-        }
+    if (listWidget->count() == 0) {
+        return; // 没有日志内容时不保存，也不弹提示
     }
-    // 确保目录存在：如果目录不存在，则创建目录（包括所有父目录）
-    QDir().mkpath(appDataPath);
-    // 构建文件完整路径：将文件名与目录路径组合，得到完整的文件路径
-	QString fileName = QDir(appDataPath).filePath("UDPServerLog.txt");
+    // 统一放到应用数据目录（%APPDATA%\NDATools），目录不存在会自动创建
+    const QString fileName = ErrorHandler::appDataFilePath(QStringLiteral("UDPServerLog.txt"));
+    if (fileName.isEmpty()) {
+        qWarning() << "UDP服务器日志保存失败: 无法创建应用数据目录";
+        QMessageBox::critical(this, "错误", "保存失败: 无法创建日志目录");
+        return;
+    }
     // 检查文件是否存在：判断日志文件是否已经存在，决定是追加还是创建新文件
     bool fileExists = QFile::exists(fileName);
     // 确定文件打开模式：根据文件是否存在选择追加模式或写入模式
@@ -473,67 +465,57 @@ void FormUDPSever::saveListWidgetToFIle(QListWidget * listWidget)
         (QIODevice::Append | QIODevice::Text) :
         (QIODevice::WriteOnly | QIODevice::Text);
 
-
     // 创建文件对象：使用文件路径创建QFile对象，用于文件操作
     QFile file(fileName);
     // 打开文件：以指定的模式打开文件
-    if (file.open(openMode)) {
-        QTextStream out(&file);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        // Qt 5 设置编码：使用 setCodec() 方法设置字符编码
-        out.setCodec("UTF-8");
-#else
-        // Qt 6 设置编码：使用 setEncoding() 方法设置字符编码
-        out.setEncoding(QStringConverter::Utf8);
-#endif
-        // 如果是追加模式，写入分隔符和时间戳：区别不同保存传话的日志
-        if (file.exists()) {
-			QString timestamp = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
-
-            // 写入分隔符和时间戳：在追加的日志前添加分隔线，便于区分不同保存会话
-            // 条件编译：Qt 5 和 Qt 6 的换行符常量不同
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-            // Qt 5 使用 endl：输出换行符并刷新流
-            out << "\n" << "========== " << timestamp << " ==========" << endl;
-#else
-            // Qt 6 使用 Qt::endl：输出换行符并刷新流
-            out << "\n" << "========== " << timestamp << " ==========" << Qt::endl;
-#endif
-
-            // 遍历列表项并写入文件：将所有列表项的文本内容写入文件
-            for (int i = 0; i < listWidget->count(); i++) {
-                QListWidgetItem* item = listWidget->item(i);
-
-                if (item) {
-                    // 写入列表项文本：将列表项的文本内容写入文件，每项一行
- // text()：返回列表项显示的文本内容
- // 条件编译：Qt5 和 Qt6的换行符常量不同
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-                    out << item->text() << endl;
-#else
-                    out << item->text() << Qt::endl;
-#endif
-                }
-            }
-            file.close();
-            qDebug() << "UDP服务器日志已保存到：" << fileName;
-            if (this->isVisible()) {
-                QMessageBox::information(this, "成功", QString("日志已保存至 %1").arg(fileName));
-
-            }
-        }
-        else {
-            // 文件打开失败：输出警告信息，记录错误原因
-            qWarning() << "UDP服务器日志保存失败:" << file.errorString();
-
-            if (this->isVisible()) {
-                QMessageBox::critical(this, "错误", "保存失败: " + file.errorString());
-            }
-        }
+    if (!file.open(openMode)) {
+        qWarning() << "UDP服务器日志保存失败:" << file.errorString() << fileName;
+        QMessageBox::critical(this, "错误",
+                              QString("保存失败: %1\n文件: %2")
+                                  .arg(file.errorString(), QDir::toNativeSeparators(fileName)));
+        return;
     }
 
-
-
+    QTextStream out(&file);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    // Qt 5 设置编码：使用 setCodec() 方法设置字符编码
+    out.setCodec("UTF-8");
+#else
+    // Qt 6 设置编码：使用 setEncoding() 方法设置字符编码
+    out.setEncoding(QStringConverter::Utf8);
+#endif
+    // 如果是追加模式，写入分隔符和时间戳：区别不同保存传话的日志
+    if (fileExists) {
+        QString timestamp = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
+        // 写入分隔符和时间戳：在追加的日志前添加分隔线，便于区分不同保存会话
+        // 条件编译：Qt 5 和 Qt 6 的换行符常量不同
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+        // Qt 5 使用 endl：输出换行符并刷新流
+        out << "\n" << "========== " << timestamp << " ==========" << endl;
+#else
+        // Qt 6 使用 Qt::endl：输出换行符并刷新流
+        out << "\n" << "========== " << timestamp << " ==========" << Qt::endl;
+#endif
+    }
+    // 遍历列表项并写入文件：将所有列表项的文本内容写入文件
+    for (int i = 0; i < listWidget->count(); i++) {
+        QListWidgetItem* item = listWidget->item(i);
+        if (item) {
+            // 写入列表项文本：将列表项的文本内容写入文件，每项一行
+            // text()：返回列表项显示的文本内容
+            // 条件编译：Qt5 和 Qt6的换行符常量不同
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+            out << item->text() << endl;
+#else
+            out << item->text() << Qt::endl;
+#endif
+        }
+    }
+    file.close();
+    qDebug() << "UDP服务器日志已保存到：" << fileName;
+    // 弹窗告知保存位置，方便用户直接去查看日志文件
+    QMessageBox::information(this, "成功",
+                             QString("日志已保存至 %1").arg(QDir::toNativeSeparators(fileName)));
 }
 //保存日志函数：在窗口关闭之前将日志列表保存到文件
 void FormUDPSever::saveLog()

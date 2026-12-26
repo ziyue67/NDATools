@@ -1,5 +1,6 @@
 ﻿#include "formchilddataconversion.h"
 #include "ui_formchilddataconversion.h"
+#include "errorhandler.h"
 #include <QApplication>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QStringConverter>      // Qt6字符串编码转换器
@@ -264,30 +265,22 @@ void FormChildDataConversion::saveLog()
         return;
     }
 
-    // 与 QSettings 的 ini 同目录：%APPDATA%\NDATools
-    QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir appDataDir(appDataPath);
-    const QString appName = QApplication::applicationName();
-    if (!appName.isEmpty() &&
-        (appDataPath.endsWith("/" + appName) || appDataPath.endsWith("\\" + appName))) {
-        QDir parentDir = appDataDir;
-        if (parentDir.cdUp()) {
-            appDataPath = parentDir.absolutePath();
-        }
+    // 统一放到应用数据目录（%APPDATA%\NDATools），目录不存在会自动创建
+    const QString fileName = ErrorHandler::appDataFilePath(QStringLiteral("DataChecksumLog.txt"));
+    if (fileName.isEmpty()) {
+        qWarning() << "数据校验日志保存失败: 无法创建应用数据目录";
+        QMessageBox::critical(this, "错误", "保存失败: 无法创建日志目录");
+        return;
     }
-    QDir().mkpath(appDataPath);
-
-    const QString fileName = QDir(appDataPath).filePath("DataChecksumLog.txt");
     const bool fileExists = QFile::exists(fileName);
 
     QFile file(fileName);
     if (!file.open(fileExists ? (QIODevice::Append | QIODevice::Text)
                               : (QIODevice::WriteOnly | QIODevice::Text))) {
-        qWarning() << "数据校验日志保存失败:" << file.errorString();
-        if (isVisible()) {
-            QMessageBox::critical(this, QStringLiteral("错误"),
-                                  QStringLiteral("保存失败: ") + file.errorString());
-        }
+        qWarning() << "数据校验日志保存失败:" << file.errorString() << fileName;
+        QMessageBox::critical(this, "错误",
+                              QString("保存失败: %1\n文件: %2")
+                                  .arg(file.errorString(), QDir::toNativeSeparators(fileName)));
         return;
     }
 

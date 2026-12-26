@@ -391,62 +391,52 @@ void FormUDPLinet::savePlainTextEditToFile(QPlainTextEdit * plainTextEdit)
         qWarning() << "FormUDPClient::savePlainTextEditToFile: plainTextEdit is null";
         return;
     }
-
-    // 获取配置文件所在目录（与QSettings配置文件同一目录）
-   // 使用AppDataLocation的父目录，确保与INI文件在同一目录：%APPDATA%\NDATools
-    QString appDataPath =QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-	QDir appDataDir(appDataPath);
-
-    // 如果路径以应用名称结尾，则使用父目录
-	QString appName = QCoreApplication::applicationName();
-    if (!appName.isEmpty() && (appDataPath.endsWith("/" + appName) ||
-        appDataPath.endsWith("\\" + appName))) {
-		QDir parentDir = appDataDir;
-        if (parentDir.cdUp()) {
-            appDataPath= parentDir.absolutePath();
-        }
+    if (plainTextEdit->toPlainText().trimmed().isEmpty()) {
+        return; // 没有日志内容时不保存，也不弹提示
     }
-	QDir().mkpath(appDataPath); // 确保目录存在
-    // 在数据目录下拼接日志文件名
-	QString fileName = QDir(appDataPath).filePath("UDPLinetLogfile.txt");
+
+    // 统一放到应用数据目录（%APPDATA%\NDATools），目录不存在会自动创建
+    const QString fileName = ErrorHandler::appDataFilePath(QStringLiteral("UDPLinetLogfile.txt"));
+    if (fileName.isEmpty()) {
+        qWarning() << "UDP客户端日志保存失败: 无法创建应用数据目录";
+        QMessageBox::critical(this, "错误", "保存失败: 无法创建日志目录");
+        return;
+    }
 
 	bool fileExists = QFile::exists(fileName);
     QIODevice::OpenMode openMode = fileExists ?
         (QIODevice::Append | QIODevice::Text) :
         (QIODevice::WriteOnly | QIODevice::Text);
     QFile file(fileName);
-    if (file.open(openMode)) {
-        QTextStream out(&file);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        out.setCodec("UTF-8");
-#else
-        out.setEncoding(QStringConverter::Utf8);
-#endif
-        /* 追加模式时先写入换行、分隔符与当前时间戳，便于区分多次保存的内容 */
-        if (fileExists) {
-            QString timestamp = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-            out << "\n" << "========== " << timestamp << " ==========" << endl;
-#else
-            out << "\n" << "========== " << timestamp << " ==========" << Qt::endl;
-#endif
-        }
-        /* 将文本框全文写入文件，然后关闭文件 */
-		out << plainTextEdit->toPlainText();
-        file.close();
-        qDebug() << "TCP客户端日志已保存至:" << fileName;
-        // 注意：窗口关闭时不显示消息框，避免阻塞
-        if (this->isVisible()) {
-            QMessageBox::information(this, "成功", QString("日志已保存至 %1").arg(fileName));
-        }
-
+    if (!file.open(openMode)) {
+        qWarning() << "UDP客户端日志保存失败:" << file.errorString() << fileName;
+        QMessageBox::critical(this, "错误",
+                              QString("保存失败: %1\n文件: %2")
+                                  .arg(file.errorString(), QDir::toNativeSeparators(fileName)));
+        return;
     }
-    else {
-        qWarning() << "TCP客户端日志保存失败:" << file.errorString();
-        if (this->isVisible()) {
-            QMessageBox::critical(this, "错误", "保存失败: " + file.errorString());
-        }
+    QTextStream out(&file);
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    out.setCodec("UTF-8");
+#else
+    out.setEncoding(QStringConverter::Utf8);
+#endif
+    /* 追加模式时先写入换行、分隔符与当前时间戳，便于区分多次保存的内容 */
+    if (fileExists) {
+        QString timestamp = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+        out << "\n" << "========== " << timestamp << " ==========" << endl;
+#else
+        out << "\n" << "========== " << timestamp << " ==========" << Qt::endl;
+#endif
     }
+    /* 将文本框全文写入文件，然后关闭文件 */
+    out << plainTextEdit->toPlainText();
+    file.close();
+    qDebug() << "UDP客户端日志已保存至:" << fileName;
+    // 弹窗告知保存位置，方便用户直接去查看日志文件
+    QMessageBox::information(this, "成功",
+                             QString("日志已保存至 %1").arg(QDir::toNativeSeparators(fileName)));
 }
 // 保存当前界面日志到文件
 void FormUDPLinet::saveLog()
